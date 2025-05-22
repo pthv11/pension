@@ -54,18 +54,6 @@ export default function AdminDashboard() {
     document.title = "Админ-панель - ПенсионныйФонд.РФ";
   }, []);
 
-  // Redirect if not admin
-  if (!user?.isAdmin) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <h1 className="text-2xl font-bold text-red-600 mb-4">Доступ запрещен</h1>
-          <p className="text-slate-600">У вас нет прав администратора для доступа к этой странице.</p>
-        </div>
-      </div>
-    );
-  }
-
   // Fetch admin statistics
   const { data: stats } = useQuery({
     queryKey: ["/api/admin/stats"],
@@ -96,7 +84,7 @@ export default function AdminDashboard() {
       apiRequest({
         endpoint: `/api/admin/users/${data.id}`,
         method: "PUT",
-        body: data.updates,
+        data: data.updates,
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
@@ -130,7 +118,7 @@ export default function AdminDashboard() {
       apiRequest({
         endpoint: `/api/clients/${data.id}`,
         method: "PUT",
-        body: data.updates,
+        data: data.updates,
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/clients"] });
@@ -173,6 +161,18 @@ export default function AdminDashboard() {
       updateClientMutation.mutate({ id: editingClient.id, updates });
     }
   };
+
+  // Redirect if not admin (after all hooks)
+  if (!user?.isAdmin) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <h1 className="text-2xl font-bold text-red-600 mb-4">Доступ запрещен</h1>
+          <p className="text-slate-600">У вас нет прав администратора для доступа к этой странице.</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="py-20 bg-slate-50 min-h-screen">
