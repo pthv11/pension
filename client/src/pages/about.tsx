@@ -82,8 +82,8 @@ export default function About() {
             
             <div className="lg:col-span-6 mt-12 lg:mt-0">
               <img
-                src="https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&h=600"
-                alt="Счастливые пожилые люди в парке"
+                src="https://images.unsplash.com/photo-1547036967-23d11aacaee0?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&h=600"
+                alt="Флаг Российской Федерации"
                 className="rounded-xl shadow-lg w-full h-auto"
               />
             </div>

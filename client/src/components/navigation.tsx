@@ -15,6 +15,7 @@ export function Navigation() {
   const navigation = [
     { name: "Главная", href: "/" },
     { name: "О нас", href: "/about" },
+    { name: "Новости", href: "/news" },
     { name: "Контакты", href: "/contact" },
     ...(isAdmin ? [{ name: "Клиенты", href: "/clients" }] : []),
   ];

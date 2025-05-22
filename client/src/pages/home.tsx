@@ -105,7 +105,10 @@ export default function Home() {
             clickable: true,
             bulletActiveClass: "!bg-primary",
           }}
-          navigation={true}
+          navigation={{
+            nextEl: ".swiper-button-next",
+            prevEl: ".swiper-button-prev",
+          }}
           loop={true}
           className="hero-swiper h-[600px]"
         >
