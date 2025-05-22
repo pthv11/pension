@@ -7,6 +7,15 @@ export interface IStorage {
   getUser(id: number): Promise<User | undefined>;
   getUserByEmail(email: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
+  getUsers(options?: {
+    search?: string;
+    limit?: number;
+    offset?: number;
+    sortBy?: string;
+    sortOrder?: 'asc' | 'desc';
+  }): Promise<{ users: User[]; total: number }>;
+  updateUser(id: number, user: Partial<User>): Promise<User | undefined>;
+  deleteUser(id: number): Promise<boolean>;
   
   // Client methods
   getClients(options?: {
@@ -21,6 +30,14 @@ export interface IStorage {
   createClient(client: InsertClient, createdBy: number): Promise<Client>;
   updateClient(id: number, client: Partial<InsertClient>): Promise<Client | undefined>;
   deleteClient(id: number): Promise<boolean>;
+  
+  // Admin statistics
+  getAdminStats(): Promise<{
+    totalUsers: number;
+    totalClients: number;
+    newClientsLast7Days: number;
+    activeClients: number;
+  }>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -121,7 +138,92 @@ export class DatabaseStorage implements IStorage {
 
   async deleteClient(id: number): Promise<boolean> {
     const result = await db.delete(clients).where(eq(clients.id, id));
-    return result.rowCount > 0;
+    return (result.rowCount || 0) > 0;
+  }
+
+  async getUsers(options: {
+    search?: string;
+    limit?: number;
+    offset?: number;
+    sortBy?: string;
+    sortOrder?: 'asc' | 'desc';
+  } = {}): Promise<{ users: User[]; total: number }> {
+    const { search, limit = 10, offset = 0, sortBy = 'createdAt', sortOrder = 'desc' } = options;
+
+    let query = db.select().from(users);
+    let countQuery = db.select({ count: users.id }).from(users);
+
+    // Apply search filter
+    if (search) {
+      const searchFilter = or(
+        ilike(users.firstName, `%${search}%`),
+        ilike(users.lastName, `%${search}%`),
+        ilike(users.email, `%${search}%`)
+      );
+      query = query.where(searchFilter);
+      countQuery = countQuery.where(searchFilter);
+    }
+
+    // Apply sorting
+    const sortColumn = users[sortBy as keyof typeof users] || users.createdAt;
+    query = query.orderBy(sortOrder === 'asc' ? asc(sortColumn) : desc(sortColumn));
+
+    // Apply pagination
+    query = query.limit(limit).offset(offset);
+
+    // Execute queries
+    const [userResults, countResults] = await Promise.all([
+      query,
+      countQuery
+    ]);
+
+    return {
+      users: userResults,
+      total: countResults.length
+    };
+  }
+
+  async updateUser(id: number, updateUser: Partial<User>): Promise<User | undefined> {
+    const [user] = await db
+      .update(users)
+      .set(updateUser)
+      .where(eq(users.id, id))
+      .returning();
+    return user || undefined;
+  }
+
+  async deleteUser(id: number): Promise<boolean> {
+    const result = await db.delete(users).where(eq(users.id, id));
+    return (result.rowCount || 0) > 0;
+  }
+
+  async getAdminStats(): Promise<{
+    totalUsers: number;
+    totalClients: number;
+    newClientsLast7Days: number;
+    activeClients: number;
+  }> {
+    const sevenDaysAgo = new Date();
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+
+    const [
+      totalUsersResult,
+      totalClientsResult,
+      newClientsResult,
+      activeClientsResult
+    ] = await Promise.all([
+      db.select({ count: users.id }).from(users),
+      db.select({ count: clients.id }).from(clients),
+      db.select({ count: clients.id }).from(clients).where(eq(clients.registrationDate, sevenDaysAgo)),
+      db.select({ count: clients.id }).from(clients).where(eq(clients.status, 'active'))
+    ]);
+
+    return {
+      totalUsers: totalUsersResult.length,
+      totalClients: totalClientsResult.length,
+      newClientsLast7Days: newClientsResult.length,
+      activeClients: activeClientsResult.length
+    };
   }
 }
 

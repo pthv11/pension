@@ -250,6 +250,114 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Admin routes for user management
+  app.get("/api/admin/users", authenticateToken, requireAdmin, async (req: any, res) => {
+    try {
+      const {
+        search,
+        page = 1,
+        limit = 10,
+        sortBy = 'createdAt',
+        sortOrder = 'desc'
+      } = req.query;
+
+      const offset = (parseInt(page) - 1) * parseInt(limit);
+      
+      const result = await storage.getUsers({
+        search: search as string,
+        limit: parseInt(limit),
+        offset,
+        sortBy: sortBy as string,
+        sortOrder: sortOrder as 'asc' | 'desc',
+      });
+
+      res.json({
+        users: result.users,
+        total: result.total,
+        page: parseInt(page),
+        limit: parseInt(limit),
+        totalPages: Math.ceil(result.total / parseInt(limit)),
+      });
+    } catch (error) {
+      console.error("Get users error:", error);
+      res.status(500).json({ message: "Внутренняя ошибка сервера" });
+    }
+  });
+
+  app.get("/api/admin/users/:id", authenticateToken, requireAdmin, async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const user = await storage.getUser(id);
+      
+      if (!user) {
+        return res.status(404).json({ message: "Пользователь не найден" });
+      }
+
+      // Don't return password
+      const { password, ...userWithoutPassword } = user;
+      res.json(userWithoutPassword);
+    } catch (error) {
+      console.error("Get user error:", error);
+      res.status(500).json({ message: "Внутренняя ошибка сервера" });
+    }
+  });
+
+  app.put("/api/admin/users/:id", authenticateToken, requireAdmin, async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const data = req.body;
+      
+      const user = await storage.updateUser(id, data);
+      
+      if (!user) {
+        return res.status(404).json({ message: "Пользователь не найден" });
+      }
+
+      // Don't return password
+      const { password, ...userWithoutPassword } = user;
+      res.json({
+        message: "Пользователь успешно обновлен",
+        user: userWithoutPassword,
+      });
+    } catch (error) {
+      console.error("Update user error:", error);
+      res.status(500).json({ message: "Внутренняя ошибка сервера" });
+    }
+  });
+
+  app.delete("/api/admin/users/:id", authenticateToken, requireAdmin, async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      
+      // Prevent admin from deleting themselves
+      if (id === req.user.id) {
+        return res.status(400).json({ message: "Нельзя удалить самого себя" });
+      }
+      
+      const success = await storage.deleteUser(id);
+      
+      if (!success) {
+        return res.status(404).json({ message: "Пользователь не найден" });
+      }
+
+      res.json({ message: "Пользователь успешно удален" });
+    } catch (error) {
+      console.error("Delete user error:", error);
+      res.status(500).json({ message: "Внутренняя ошибка сервера" });
+    }
+  });
+
+  // Admin statistics
+  app.get("/api/admin/stats", authenticateToken, requireAdmin, async (req: any, res) => {
+    try {
+      const stats = await storage.getAdminStats();
+      res.json(stats);
+    } catch (error) {
+      console.error("Get stats error:", error);
+      res.status(500).json({ message: "Внутренняя ошибка сервера" });
+    }
+  });
+
   // Contact form route
   app.post("/api/contact", async (req, res) => {
     try {
