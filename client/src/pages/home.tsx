@@ -20,7 +20,8 @@ export default function Home() {
     {
       title: "Надежная защита вашего будущего",
       subtitle: "Современная система управления пенсионными накоплениями с полной цифровизацией процессов",
-      image: "https://images.unsplash.com/photo-1541888946425-d81bb19240f5?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&h=600",
+      image: "https://images.unsplash.com/photo-1609220136736-443140cffec6?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&h=600",
+      alt: "Счастливая пожилая пара обнимается на природе",
       buttons: [
         { text: "Подать заявление", variant: "primary" },
         { text: "Узнать больше", variant: "outline" }
@@ -29,7 +30,8 @@ export default function Home() {
     {
       title: "Цифровые услуги для каждого",
       subtitle: "Получайте государственные услуги онлайн 24/7 через удобный личный кабинет",
-      image: "https://images.unsplash.com/photo-1559526324-4b87b5e36e44?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&h=600",
+      image: "https://images.unsplash.com/photo-1544717297-fa95b6ee9643?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&h=600",
+      alt: "Пожилой мужчина с улыбкой работает на компьютере",
       buttons: [
         { text: "Личный кабинет", variant: "primary" },
         { text: "Справочник услуг", variant: "outline" }
@@ -38,7 +40,8 @@ export default function Home() {
     {
       title: "Прозрачная отчетность",
       subtitle: "Полная информация о ваших накоплениях и начислениях в реальном времени",
-      image: "https://images.unsplash.com/photo-1460925895917-afdab827c52f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&h=600",
+      image: "https://images.unsplash.com/photo-1516733725897-1aa73b87c8e8?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&h=600",
+      alt: "Семья трех поколений за обеденным столом",
       buttons: [
         { text: "Проверить баланс", variant: "primary" },
         { text: "Скачать отчет", variant: "outline" }
@@ -80,10 +83,10 @@ export default function Home() {
   ];
 
   const stats = [
-    { value: "2.8M+", label: "Активных пользователей" },
-    { value: "15+", label: "Лет опыта" },
+    { value: "40.8M", label: "Пенсионеров в России" },
+    { value: "33+", label: "Лет работы фонда" },
     { value: "99.9%", label: "Время работы системы" },
-    { value: "1.2B₽", label: "Выплачено пенсий" }
+    { value: "10.3 трлн₽", label: "Выплачено пенсий в год" }
   ];
 
   return (
@@ -116,6 +119,8 @@ export default function Home() {
                     backgroundSize: 'cover',
                     backgroundPosition: 'center',
                   }}
+                  role="img"
+                  aria-label={slide.alt}
                 />
                 <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-white z-10">
                   <h1 className="text-5xl lg:text-6xl font-bold mb-6">

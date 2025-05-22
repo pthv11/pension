@@ -38,7 +38,7 @@ export default function About() {
             <div className="lg:col-span-6">
               <h1 className="text-4xl lg:text-5xl font-bold text-slate-900 mb-6">О нашем фонде</h1>
               <p className="text-xl text-slate-600 mb-8">
-                Мы создаем будущее пенсионной системы России через инновационные технологии и клиентоориентированный подход.
+                В Российской Федерации насчитывается около 40,8 млн пенсионеров. В прошлом году выплачено пенсий на общую сумму ≈ 10,3 трлн рублей. Пенсионный фонд работает более 33 лет.
               </p>
               
               <div className="space-y-6">
@@ -82,8 +82,8 @@ export default function About() {
             
             <div className="lg:col-span-6 mt-12 lg:mt-0">
               <img
-                src="https://images.unsplash.com/photo-1521737711867-e3b97375f902?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&h=600"
-                alt="Professional team meeting"
+                src="https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&h=600"
+                alt="Счастливые пожилые люди в парке"
                 className="rounded-xl shadow-lg w-full h-auto"
               />
             </div>
