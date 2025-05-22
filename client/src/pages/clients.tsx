@@ -296,7 +296,7 @@ export default function Clients() {
                   <SelectValue placeholder="Все статусы" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">Все статусы</SelectItem>
+                  <SelectItem value="all">Все статусы</SelectItem>
                   <SelectItem value="active">Активный</SelectItem>
                   <SelectItem value="inactive">Неактивный</SelectItem>
                   <SelectItem value="pending">Ожидает подтверждения</SelectItem>
