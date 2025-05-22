@@ -363,10 +363,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const data = contactSchema.parse(req.body);
       
-      // In a real application, you would send an email or save to database
       console.log("Contact form submission:", data);
       
-      res.json({ message: "Сообщение отправлено успешно" });
+      // Create a client record from the contact form submission
+      try {
+        // Find or create admin user to assign as creator
+        const adminUser = await storage.getUserByEmail("admin@pension.ru");
+        const createdBy = adminUser ? adminUser.id : 1; // fallback to ID 1
+        
+        // Convert contact form data to client format
+        const clientData = {
+          firstName: data.firstName,
+          lastName: data.lastName,
+          email: data.email,
+          birthDate: "1980-01-01", // placeholder date - will be updated by admin
+          status: "pending" as const,
+        };
+        
+        // Create client record
+        const client = await storage.createClient(clientData, createdBy);
+        console.log("Создан новый клиент из заявки:", client.id);
+        
+      } catch (clientError) {
+        console.log("Не удалось создать клиента из заявки:", clientError);
+        // Continue with form submission even if client creation fails
+      }
+      
+      res.json({ message: "Сообщение отправлено успешно. Заявка принята в обработку." });
     } catch (error) {
       if (error instanceof z.ZodError) {
         return res.status(400).json({ message: "Ошибка валидации", errors: error.errors });
