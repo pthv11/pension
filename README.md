@@ -66,6 +66,10 @@ PGDATABASE=pension_fund
 
 # JWT секретный ключ
 JWT_SECRET=your-super-secret-jwt-key-here
+
+# Данные первого администратора (необязательно)
+ADMIN_DEFAULT_EMAIL=admin@pension.ru
+ADMIN_DEFAULT_PASSWORD=admin123
 ```
 
 ### 3. Создание и настройка базы данных

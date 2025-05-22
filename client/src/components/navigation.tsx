@@ -17,7 +17,10 @@ export function Navigation() {
     { name: "О нас", href: "/about" },
     { name: "Новости", href: "/news" },
     { name: "Контакты", href: "/contact" },
-    ...(isAdmin ? [{ name: "Клиенты", href: "/clients" }] : []),
+    ...(isAdmin ? [
+      { name: "Клиенты", href: "/clients" },
+      { name: "Админ-панель", href: "/admin" }
+    ] : []),
   ];
 
   const handleAuthClick = (mode: "login" | "register") => {
