@@ -86,24 +86,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/auth/login", async (req, res) => {
     try {
+      console.log("\n=== Login Request ===");
+      console.log("Request headers:", JSON.stringify(req.headers, null, 2));
+      console.log("Request body:", JSON.stringify(req.body, null, 2));
+      
       const data = loginSchema.parse(req.body);
+      console.log("Validated login data:", JSON.stringify({ ...data, password: '[HIDDEN]' }, null, 2));
       
       // Find user
+      console.log("Looking up user in database...");
       const user = await storage.getUserByEmail(data.email);
+      console.log("User lookup result:", user ? { ...user, password: '[HIDDEN]' } : 'User not found');
+      
       if (!user) {
+        console.log("Authentication failed: User not found");
         return res.status(401).json({ message: "Неверный email или пароль" });
       }
 
       // Verify password
+      console.log("Verifying password...");
       const isValidPassword = await bcrypt.compare(data.password, user.password);
+      console.log("Password validation result:", isValidPassword);
+      
       if (!isValidPassword) {
+        console.log("Authentication failed: Invalid password");
         return res.status(401).json({ message: "Неверный email или пароль" });
       }
 
       // Generate JWT token
+      console.log("Generating JWT token...");
       const token = jwt.sign({ userId: user.id }, JWT_SECRET, { expiresIn: "7d" });
+      console.log("JWT token generated successfully");
 
-      res.json({
+      const response = {
         message: "Вход выполнен успешно",
         token,
         user: {
@@ -113,13 +128,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
           lastName: user.lastName,
           isAdmin: user.isAdmin,
         },
+      };
+      
+      console.log("Sending response:", {
+        ...response,
+        token: '[HIDDEN]',
+        user: {
+          ...response.user,
+          email: '[HIDDEN]'
+        }
       });
-    } catch (error) {
+      
+      return res.status(200).json(response);
+    } catch (error: any) {
+      console.error("\n=== Login Error ===");
+      console.error("Error details:", {
+        name: error.name,
+        message: error.message,
+        stack: error.stack,
+        code: error.code,
+        detail: error.detail
+      });
+      
       if (error instanceof z.ZodError) {
-        return res.status(400).json({ message: "Ошибка валидации", errors: error.errors });
+        console.error("Validation errors:", JSON.stringify(error.errors, null, 2));
+        return res.status(400).json({ 
+          message: "Ошибка валидации", 
+          errors: error.errors 
+        });
       }
-      console.error("Login error:", error);
-      res.status(500).json({ message: "Внутренняя ошибка сервера" });
+      
+      console.error("Unexpected error during login:", error);
+      return res.status(500).json({ 
+        message: "Внутренняя ошибка сервера", 
+        error: process.env.NODE_ENV === 'development' ? error.message : 'Internal Server Error'
+      });
     }
   });
 
@@ -253,6 +296,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Admin routes for user management
   app.get("/api/admin/users", authenticateToken, requireAdmin, async (req: any, res) => {
     try {
+      console.log("GET /api/admin/users - Request headers:", req.headers);
+      console.log("GET /api/admin/users - Authenticated user:", req.user);
+
       const {
         search,
         page = 1,
@@ -260,6 +306,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         sortBy = 'createdAt',
         sortOrder = 'desc'
       } = req.query;
+
+      console.log("GET /api/admin/users - Query params:", { search, page, limit, sortBy, sortOrder });
 
       const offset = (parseInt(page) - 1) * parseInt(limit);
       
@@ -269,6 +317,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         offset,
         sortBy: sortBy as string,
         sortOrder: sortOrder as 'asc' | 'desc',
+      });
+
+      console.log("GET /api/admin/users - Result:", { 
+        totalUsers: result.total,
+        returnedUsers: result.users.length 
       });
 
       res.json({
@@ -361,14 +414,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Contact form route
   app.post("/api/contact", async (req, res) => {
     try {
-      const data = contactSchema.parse(req.body);
+      console.log("Received contact form data:", req.body);
       
-      console.log("Contact form submission:", data);
+      const data = contactSchema.parse(req.body);
+      console.log("Validated contact form data:", data);
       
       // Create a client record from the contact form submission
       try {
         // Find or create admin user to assign as creator
         const adminUser = await storage.getUserByEmail("admin@pension.ru");
+        console.log("Found admin user:", adminUser?.id);
+        
         const createdBy = adminUser ? adminUser.id : 1; // fallback to ID 1
         
         // Convert contact form data to client format
@@ -378,23 +434,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
           email: data.email,
           birthDate: "1980-01-01", // placeholder date - will be updated by admin
           status: "pending" as const,
+          message: data.message,
         };
         
         // Create client record
         const client = await storage.createClient(clientData, createdBy);
-        console.log("Создан новый клиент из заявки:", client.id);
+        console.log("Created new client from contact form:", client.id);
         
       } catch (clientError) {
-        console.log("Не удалось создать клиента из заявки:", clientError);
+        console.error("Failed to create client from contact form:", clientError);
         // Continue with form submission even if client creation fails
       }
       
       res.json({ message: "Сообщение отправлено успешно. Заявка принята в обработку." });
     } catch (error) {
+      console.error("Contact form validation error:", error);
       if (error instanceof z.ZodError) {
         return res.status(400).json({ message: "Ошибка валидации", errors: error.errors });
       }
-      console.error("Contact form error:", error);
+      console.error("Contact form server error:", error);
+      res.status(500).json({ message: "Внутренняя ошибка сервера" });
+    }
+  });
+
+  // Clear clients table (admin only)
+  app.post("/api/admin/clients/clear", authenticateToken, requireAdmin, async (req: any, res) => {
+    try {
+      await storage.clearClients();
+      res.json({ message: "Таблица клиентов успешно очищена" });
+    } catch (error) {
+      console.error("Clear clients error:", error);
       res.status(500).json({ message: "Внутренняя ошибка сервера" });
     }
   });

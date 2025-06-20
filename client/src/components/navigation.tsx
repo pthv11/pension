@@ -17,6 +17,7 @@ export function Navigation() {
     { name: "О нас", href: "/about" },
     { name: "Новости", href: "/news" },
     { name: "Контакты", href: "/contact" },
+    ...((isAuthenticated && !isAdmin) ? [{ name: "Личный кабинет", href: "/profile" }] : []),
     ...(isAdmin ? [
       { name: "Клиенты", href: "/clients" },
       { name: "Админ-панель", href: "/admin" }

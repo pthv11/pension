@@ -29,7 +29,11 @@ class AuthManager {
         });
 
         if (response.ok) {
-          const data = await response.json();
+          const text = await response.text();
+          if (!text) {
+            throw new Error("Пустой ответ от сервера");
+          }
+          const data = JSON.parse(text);
           this.setState({
             user: data.user,
             token,
@@ -68,28 +72,61 @@ class AuthManager {
   }
 
   async login(email: string, password: string) {
-    const response = await fetch("/api/auth/login", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ email, password }),
-    });
+    try {
+      console.log('AuthManager: Starting login process');
+      const response = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Accept": "application/json",
+          "X-Requested-With": "XMLHttpRequest"
+        },
+        credentials: "include",
+        body: JSON.stringify({ email, password }),
+      });
 
-    const data = await response.json();
+      console.log('AuthManager: Login response status:', response.status);
+      console.log('AuthManager: Login response headers:', Object.fromEntries(response.headers.entries()));
 
-    if (!response.ok) {
-      throw new Error(data.message || "Ошибка входа");
+      const text = await response.text();
+      console.log('AuthManager: Raw response:', text);
+
+      if (!text) {
+        throw new Error("Пустой ответ от сервера");
+      }
+
+      let data;
+      try {
+        data = JSON.parse(text);
+      } catch (e) {
+        console.error('AuthManager: Failed to parse response:', e);
+        throw new Error("Некорректный формат ответа от сервера");
+      }
+
+      if (!response.ok) {
+        console.error('AuthManager: Login failed:', data);
+        throw new Error(data.message || data.error || "Ошибка входа");
+      }
+
+      console.log('AuthManager: Login successful, updating state');
+      localStorage.setItem("auth_token", data.token);
+      this.setState({
+        user: data.user,
+        token: data.token,
+        isAuthenticated: true,
+      });
+
+      return data;
+    } catch (error) {
+      console.error("AuthManager: Login error:", error);
+      if (error instanceof Error) {
+        throw error;
+      } else if (typeof error === 'string') {
+        throw new Error(error);
+      } else {
+        throw new Error("Неизвестная ошибка при входе");
+      }
     }
-
-    localStorage.setItem("auth_token", data.token);
-    this.setState({
-      user: data.user,
-      token: data.token,
-      isAuthenticated: true,
-    });
-
-    return data;
   }
 
   async register(userData: {
@@ -99,28 +136,37 @@ class AuthManager {
     firstName: string;
     lastName: string;
   }) {
-    const response = await fetch("/api/auth/register", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(userData),
-    });
+    try {
+      const response = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(userData),
+      });
 
-    const data = await response.json();
+      const text = await response.text();
+      if (!text) {
+        throw new Error("Пустой ответ от сервера");
+      }
+      const data = JSON.parse(text);
 
-    if (!response.ok) {
-      throw new Error(data.message || "Ошибка регистрации");
+      if (!response.ok) {
+        throw new Error(data.message || "Ошибка регистрации");
+      }
+
+      localStorage.setItem("auth_token", data.token);
+      this.setState({
+        user: data.user,
+        token: data.token,
+        isAuthenticated: true,
+      });
+
+      return data;
+    } catch (error) {
+      console.error("Register error:", error);
+      throw new Error(error instanceof Error ? error.message : "Ошибка регистрации");
     }
-
-    localStorage.setItem("auth_token", data.token);
-    this.setState({
-      user: data.user,
-      token: data.token,
-      isAuthenticated: true,
-    });
-
-    return data;
   }
 
   logout() {
@@ -132,9 +178,12 @@ class AuthManager {
     });
   }
 
-  getAuthHeaders() {
-    return this.state.token
-      ? { Authorization: `Bearer ${this.state.token}` }
+  getAuthHeaders(): HeadersInit {
+    return this.state.isAuthenticated && this.state.token
+      ? { 
+          Authorization: `Bearer ${this.state.token}`,
+          "Content-Type": "application/json"
+        }
       : {};
   }
 }

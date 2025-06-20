@@ -22,6 +22,7 @@ export const clients = pgTable("clients", {
   status: text("status", { enum: ["active", "inactive", "pending"] }).default("pending").notNull(),
   registrationDate: timestamp("registration_date").defaultNow().notNull(),
   createdBy: integer("created_by").references(() => users.id),
+  message: text("message"),
 });
 
 export const clientsRelations = relations(clients, ({ one }) => ({

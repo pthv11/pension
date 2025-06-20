@@ -42,7 +42,7 @@ interface AdminStats {
 }
 
 export default function AdminDashboard() {
-  const { user } = useAuth();
+  const { user: currentUser } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<"users" | "clients">("users");
@@ -152,8 +152,55 @@ export default function AdminDashboard() {
 
   const handleUpdateUser = (updates: Partial<User>) => {
     if (editingUser) {
-      updateUserMutation.mutate({ id: editingUser.id, updates });
+      const updatedUser = {
+        firstName: editingUser.firstName,
+        lastName: editingUser.lastName,
+        email: editingUser.email,
+        isAdmin: editingUser.isAdmin
+      };
+      
+      updateUserMutation.mutate(
+        { id: editingUser.id, updates: updatedUser },
+        {
+          onSuccess: () => {
+            setEditingUser(null);
+            queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
+            toast({
+              title: "Успешно",
+              description: "Данные пользователя обновлены",
+              variant: "default",
+            });
+          },
+          onError: (error) => {
+            toast({
+              title: "Ошибка",
+              description: "Не удалось обновить данные пользователя",
+              variant: "destructive",
+            });
+          }
+        }
+      );
     }
+  };
+
+  const handleDeleteUser = (userId: number) => {
+    deleteUserMutation.mutate(userId, {
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
+        toast({
+          title: "Успешно",
+          description: "Пользователь удален",
+          variant: "default",
+        });
+      },
+      onError: (error) => {
+        toast({
+          title: "Ошибка",
+          description: "Не удалось удалить пользователя",
+          variant: "destructive",
+        });
+      }
+    });
   };
 
   const handleUpdateClient = (updates: Partial<Client>) => {
@@ -163,7 +210,7 @@ export default function AdminDashboard() {
   };
 
   // Redirect if not admin (after all hooks)
-  if (!user?.isAdmin) {
+  if (!currentUser?.isAdmin) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
@@ -184,7 +231,7 @@ export default function AdminDashboard() {
 
         {/* Statistics Cards */}
         {stats && (
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Всего пользователей</CardTitle>
@@ -201,15 +248,6 @@ export default function AdminDashboard() {
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">{stats.totalClients}</div>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Новых за 7 дней</CardTitle>
-                <Calendar className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">{stats.newClientsLast7Days}</div>
               </CardContent>
             </Card>
             <Card>
@@ -316,16 +354,16 @@ export default function AdminDashboard() {
                                       <Label htmlFor="firstName">Имя</Label>
                                       <Input
                                         id="firstName"
-                                        defaultValue={user.firstName}
-                                        onChange={(e) => setEditingUser({ ...user, firstName: e.target.value })}
+                                        value={editingUser?.firstName || user.firstName}
+                                        onChange={(e) => setEditingUser(prev => prev ? { ...prev, firstName: e.target.value } : { ...user, firstName: e.target.value })}
                                       />
                                     </div>
                                     <div>
                                       <Label htmlFor="lastName">Фамилия</Label>
                                       <Input
                                         id="lastName"
-                                        defaultValue={user.lastName}
-                                        onChange={(e) => setEditingUser({ ...user, lastName: e.target.value })}
+                                        value={editingUser?.lastName || user.lastName}
+                                        onChange={(e) => setEditingUser(prev => prev ? { ...prev, lastName: e.target.value } : { ...user, lastName: e.target.value })}
                                       />
                                     </div>
                                   </div>
@@ -334,15 +372,15 @@ export default function AdminDashboard() {
                                     <Input
                                       id="email"
                                       type="email"
-                                      defaultValue={user.email}
-                                      onChange={(e) => setEditingUser({ ...user, email: e.target.value })}
+                                      value={editingUser?.email || user.email}
+                                      onChange={(e) => setEditingUser(prev => prev ? { ...prev, email: e.target.value } : { ...user, email: e.target.value })}
                                     />
                                   </div>
                                   <div className="flex items-center space-x-2">
                                     <Switch
                                       id="isAdmin"
-                                      checked={editingUser?.isAdmin || false}
-                                      onCheckedChange={(checked) => setEditingUser({ ...user, isAdmin: checked })}
+                                      checked={editingUser?.isAdmin ?? user.isAdmin}
+                                      onCheckedChange={(checked) => setEditingUser(prev => prev ? { ...prev, isAdmin: checked } : { ...user, isAdmin: checked })}
                                     />
                                     <Label htmlFor="isAdmin">Права администратора</Label>
                                   </div>
@@ -357,7 +395,7 @@ export default function AdminDashboard() {
                             </Dialog>
                             <AlertDialog>
                               <AlertDialogTrigger asChild>
-                                <Button variant="outline" size="sm" disabled={user.id === user.id}>
+                                <Button variant="outline" size="sm" disabled={user.id === currentUser?.id}>
                                   <Trash2 className="h-4 w-4" />
                                 </Button>
                               </AlertDialogTrigger>
@@ -372,10 +410,10 @@ export default function AdminDashboard() {
                                 <AlertDialogFooter>
                                   <AlertDialogCancel>Отмена</AlertDialogCancel>
                                   <AlertDialogAction
-                                    onClick={() => deleteUserMutation.mutate(user.id)}
+                                    onClick={() => handleDeleteUser(user.id)}
                                     disabled={deleteUserMutation.isPending}
                                   >
-                                    Удалить
+                                    {deleteUserMutation.isPending ? "Удаление..." : "Удалить"}
                                   </AlertDialogAction>
                                 </AlertDialogFooter>
                               </AlertDialogContent>

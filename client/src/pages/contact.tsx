@@ -33,7 +33,11 @@ export default function Contact() {
 
   const handleSubmit = async (data: ContactRequest) => {
     try {
-      await apiRequest("POST", "/api/contact", data);
+      await apiRequest({
+        endpoint: "/api/contact",
+        method: "POST",
+        data
+      });
       toast({
         title: "Успешно",
         description: "Сообщение отправлено успешно",

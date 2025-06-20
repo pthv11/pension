@@ -18,7 +18,7 @@ import { authManager } from "@/lib/auth";
 import { insertClientSchema, type Client, type InsertClient } from "@shared/schema";
 
 export default function Clients() {
-  const { isAdmin } = useAuth();
+  const { isAdmin, user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   
@@ -34,6 +34,11 @@ export default function Clients() {
   useEffect(() => {
     document.title = "Управление клиентами - ПенсионныйФонд.РФ";
   }, []);
+
+  // Debug logging
+  useEffect(() => {
+    console.log("Auth state:", { isAdmin, user });
+  }, [isAdmin, user]);
 
   // Redirect if not admin
   useEffect(() => {
@@ -54,9 +59,12 @@ export default function Clients() {
   });
 
   // Fetch clients
-  const { data: clientsData, isLoading } = useQuery({
+  const { data: clientsData, isLoading, error } = useQuery({
     queryKey: ["/api/clients", { search, status, page, limit }],
     queryFn: async () => {
+      console.log("Auth state when fetching:", { isAdmin, isAuthenticated: authManager.getState().isAuthenticated });
+      console.log("Fetching clients with headers:", authManager.getAuthHeaders());
+      
       const params = new URLSearchParams({
         page: page.toString(),
         limit: limit.toString(),
@@ -64,24 +72,42 @@ export default function Clients() {
         ...(status && { status }),
       });
       
-      const response = await fetch(`/api/clients?${params}`, {
-        headers: authManager.getAuthHeaders(),
-      });
-      
-      if (!response.ok) {
-        throw new Error("Failed to fetch clients");
+      try {
+        const response = await fetch(`/api/clients?${params}`, {
+          headers: authManager.getAuthHeaders(),
+        });
+        
+        console.log("Clients API response:", {
+          status: response.status,
+          statusText: response.statusText,
+        });
+        
+        if (!response.ok) {
+          const errorText = await response.text();
+          console.error("Clients API error:", errorText);
+          throw new Error(errorText || "Failed to fetch clients");
+        }
+        
+        const data = await response.json();
+        console.log("Clients data:", data);
+        return data;
+      } catch (error) {
+        console.error("Error fetching clients:", error);
+        throw error;
       }
-      
-      return response.json();
     },
-    enabled: isAdmin,
+    enabled: isAdmin && authManager.getState().isAuthenticated,
   });
 
   // Create client mutation
   const createClientMutation = useMutation({
     mutationFn: async (data: InsertClient) => {
-      const response = await apiRequest("POST", "/api/clients", data);
-      return response.json();
+      const response = await apiRequest({
+        endpoint: "/api/clients",
+        method: "POST",
+        data
+      });
+      return response;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
@@ -104,7 +130,10 @@ export default function Clients() {
   // Delete client mutation
   const deleteClientMutation = useMutation({
     mutationFn: async (id: number) => {
-      await apiRequest("DELETE", `/api/clients/${id}`);
+      await apiRequest({
+        endpoint: `/api/clients/${id}`,
+        method: "DELETE"
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
@@ -156,12 +185,32 @@ export default function Clients() {
     }
   };
 
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString("ru-RU");
+  const formatDate = (date: Date | string) => {
+    return new Date(date).toLocaleDateString("ru-RU");
   };
 
   if (!isAdmin) {
     return null;
+  }
+
+  if (error) {
+    return (
+      <div className="py-20 bg-slate-50 min-h-screen">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="bg-white rounded-xl shadow-sm p-6">
+            <h1 className="text-2xl font-bold text-red-600 mb-2">Ошибка загрузки данных</h1>
+            <p className="text-slate-600">{error instanceof Error ? error.message : "Неизвестная ошибка"}</p>
+            <Button 
+              className="mt-4"
+              onClick={() => queryClient.invalidateQueries({ queryKey: ["/api/clients"] })}
+            >
+              <RotateCcw className="mr-2 h-4 w-4" />
+              Повторить загрузку
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -338,6 +387,7 @@ export default function Clients() {
                   <TableHead>Дата рождения</TableHead>
                   <TableHead>Регистрация</TableHead>
                   <TableHead>Статус</TableHead>
+                  <TableHead>Сообщение</TableHead>
                   <TableHead>Действия</TableHead>
                 </TableRow>
               </TableHeader>
@@ -358,6 +408,7 @@ export default function Clients() {
                       <TableCell><Skeleton className="w-24 h-4" /></TableCell>
                       <TableCell><Skeleton className="w-24 h-4" /></TableCell>
                       <TableCell><Skeleton className="w-20 h-4" /></TableCell>
+                      <TableCell><Skeleton className="w-40 h-4" /></TableCell>
                       <TableCell><Skeleton className="w-24 h-4" /></TableCell>
                     </TableRow>
                   ))
@@ -395,6 +446,15 @@ export default function Clients() {
                         {formatDate(client.registrationDate)}
                       </TableCell>
                       <TableCell>{getStatusBadge(client.status)}</TableCell>
+                      <TableCell>
+                        {client.message ? (
+                          <div className="max-w-xs overflow-hidden text-ellipsis">
+                            {client.message}
+                          </div>
+                        ) : (
+                          <span className="text-slate-400">Нет сообщения</span>
+                        )}
+                      </TableCell>
                       <TableCell>
                         <div className="flex items-center space-x-2">
                           <Button

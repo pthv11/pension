@@ -30,6 +30,7 @@ export interface IStorage {
   createClient(client: InsertClient, createdBy: number): Promise<Client>;
   updateClient(id: number, client: Partial<InsertClient>): Promise<Client | undefined>;
   deleteClient(id: number): Promise<boolean>;
+  clearClients(): Promise<void>;
   
   // Admin statistics
   getAdminStats(): Promise<{
@@ -224,6 +225,10 @@ export class DatabaseStorage implements IStorage {
       newClientsLast7Days: newClientsResult.length,
       activeClients: activeClientsResult.length
     };
+  }
+
+  async clearClients(): Promise<void> {
+    await db.delete(clients);
   }
 }
 

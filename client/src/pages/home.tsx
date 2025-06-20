@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Shield, Clock, TrendingUp, Smartphone, Users, FileText } from "lucide-react";
+import { useLocation } from "wouter";
 
 // Import Swiper styles and components
 import "swiper/css";
@@ -12,9 +13,15 @@ import { Swiper, SwiperSlide } from "swiper/react";
 import { Autoplay, Pagination, Navigation, EffectFade } from "swiper/modules";
 
 export default function Home() {
+  const [, navigate] = useLocation();
+  
   useEffect(() => {
     document.title = "ПенсионныйФонд.РФ - Главная";
   }, []);
+
+  const handleNavigate = (path: string) => {
+    navigate(path);
+  };
 
   const slides = [
     {
@@ -116,48 +123,48 @@ export default function Home() {
             <SwiperSlide key={index}>
               <div className="relative h-full flex items-center">
                 <div
-                  className="absolute inset-0 bg-gradient-to-r from-black/60 to-black/30"
+                  className="absolute inset-0 bg-cover bg-center"
                   style={{
                     backgroundImage: `url('${slide.image}')`,
-                    backgroundSize: 'cover',
-                    backgroundPosition: 'center',
                   }}
                   role="img"
                   aria-label={slide.alt}
                 />
-                <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-white z-10">
-                  <h1 className="text-5xl lg:text-6xl font-bold mb-6">
-                    {slide.title.split('\n').map((line, i) => (
-                      <span key={i}>
-                        {line}
-                        {i === 0 && <br />}
-                      </span>
-                    ))}
-                  </h1>
-                  <p className="text-xl lg:text-2xl mb-8 max-w-2xl text-slate-200">
-                    {slide.subtitle}
-                  </p>
-                  <div className="flex flex-col sm:flex-row gap-4">
-                    {slide.buttons.map((button, btnIndex) => (
-                      <Button
-                        key={btnIndex}
-                        size="lg"
-                        className={
-                          button.variant === "primary"
-                            ? "bg-white text-primary hover:bg-slate-100 font-semibold px-8 py-4"
-                            : "border-2 border-white text-white hover:bg-white hover:text-primary font-semibold px-8 py-4"
-                        }
-                        variant={button.variant === "primary" ? "default" : "outline"}
-                      >
-                        {button.text}
-                      </Button>
-                    ))}
-                  </div>
-                </div>
+                <div className="absolute inset-0 bg-gradient-to-r from-black/60 to-black/30" />
               </div>
             </SwiperSlide>
           ))}
         </Swiper>
+        
+        {/* Fixed Content */}
+        <div className="absolute inset-0 flex items-center z-10">
+          <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-white">
+            <h1 className="text-5xl lg:text-6xl font-bold mb-6">
+              Надежная защита вашего будущего
+            </h1>
+            <p className="text-xl lg:text-2xl mb-8 max-w-2xl text-slate-200">
+              Современная система управления пенсионными накоплениями с полной цифровизацией процессов
+            </p>
+            <div className="flex flex-col sm:flex-row gap-4">
+              <Button
+                size="lg"
+                variant="default"
+                className="bg-white text-primary hover:bg-slate-100 font-semibold px-8 py-4"
+                onClick={() => handleNavigate("/contact")}
+              >
+                Подать заявление
+              </Button>
+              <Button
+                size="lg"
+                variant="outline"
+                className="bg-transparent border-2 border-white text-white hover:bg-white hover:text-primary font-semibold px-8 py-4"
+                onClick={() => handleNavigate("/about")}
+              >
+                Узнать больше
+              </Button>
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* Features Section */}

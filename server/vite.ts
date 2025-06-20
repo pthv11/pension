@@ -23,8 +23,10 @@ export async function setupVite(app: Express, server: Server) {
   const serverOptions = {
     middlewareMode: true,
     hmr: { server },
-    allowedHosts: true,
+    allowedHosts: ["localhost"],
   };
+
+  console.log("Starting Vite setup...");
 
   const vite = await createViteServer({
     ...viteConfig,
@@ -32,17 +34,25 @@ export async function setupVite(app: Express, server: Server) {
     customLogger: {
       ...viteLogger,
       error: (msg, options) => {
+        console.error("Vite error:", msg);
         viteLogger.error(msg, options);
         process.exit(1);
+      },
+      info: (msg) => {
+        console.log("Vite info:", msg);
+        viteLogger.info(msg);
       },
     },
     server: serverOptions,
     appType: "custom",
   });
 
+  console.log("Vite server created, setting up middlewares...");
+
   app.use(vite.middlewares);
   app.use("*", async (req, res, next) => {
     const url = req.originalUrl;
+    console.log("Handling request for:", url);
 
     try {
       const clientTemplate = path.resolve(
@@ -51,6 +61,8 @@ export async function setupVite(app: Express, server: Server) {
         "client",
         "index.html",
       );
+
+      console.log("Loading template from:", clientTemplate);
 
       // always reload the index.html file from disk incase it changes
       let template = await fs.promises.readFile(clientTemplate, "utf-8");
@@ -61,14 +73,17 @@ export async function setupVite(app: Express, server: Server) {
       const page = await vite.transformIndexHtml(url, template);
       res.status(200).set({ "Content-Type": "text/html" }).end(page);
     } catch (e) {
+      console.error("Error handling request:", e);
       vite.ssrFixStacktrace(e as Error);
       next(e);
     }
   });
+
+  console.log("Vite setup completed");
 }
 
 export function serveStatic(app: Express) {
-  const distPath = path.resolve(import.meta.dirname, "public");
+  const distPath = path.resolve(process.cwd(), "dist", "public");
 
   if (!fs.existsSync(distPath)) {
     throw new Error(

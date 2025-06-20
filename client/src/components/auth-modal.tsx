@@ -45,7 +45,10 @@ export function AuthModal({ open, onOpenChange, mode, onModeChange }: AuthModalP
 
   const handleLogin = async (data: LoginRequest) => {
     try {
+      console.log('Attempting login with data:', { ...data, password: '[HIDDEN]' });
       await login(data.email, data.password);
+      console.log('Login successful');
+      
       toast({
         title: "Успешно",
         description: "Вход выполнен успешно",
@@ -53,9 +56,18 @@ export function AuthModal({ open, onOpenChange, mode, onModeChange }: AuthModalP
       onOpenChange(false);
       loginForm.reset();
     } catch (error) {
+      console.error('Login error:', error);
+      
+      let errorMessage = "Произошла ошибка при входе";
+      if (error instanceof Error) {
+        errorMessage = error.message;
+      } else if (typeof error === 'string') {
+        errorMessage = error;
+      }
+      
       toast({
-        title: "Ошибка",
-        description: error instanceof Error ? error.message : "Произошла ошибка",
+        title: "Ошибка входа",
+        description: errorMessage,
         variant: "destructive",
       });
     }
